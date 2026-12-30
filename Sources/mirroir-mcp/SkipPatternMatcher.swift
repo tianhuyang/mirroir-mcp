@@ -21,30 +21,36 @@ import Foundation
 /// Skip patterns, compiled once. An entry wrapped in slashes whose regular
 /// expression does not compile matches literally, slashes included.
 struct SkipPatternMatcher: Sendable {
-    private let regexes: [NSRegularExpression]
-    private let substrings: [String]
+    private enum Test {
+        case regex(NSRegularExpression)
+        case substring(String)
+    }
+
+    private let tests: [(pattern: String, test: Test)]
 
     init(_ patterns: [String]) {
-        var regexes: [NSRegularExpression] = []
-        var substrings: [String] = []
-        for pattern in patterns {
+        tests = patterns.map { pattern in
             if pattern.count > 2, pattern.hasPrefix("/"), pattern.hasSuffix("/"),
                let regex = try? NSRegularExpression(
                    pattern: String(pattern.dropFirst().dropLast()),
                    options: [.caseInsensitive]) {
-                regexes.append(regex)
-            } else {
-                substrings.append(pattern.lowercased())
+                return (pattern, .regex(regex))
             }
+            return (pattern, .substring(pattern.lowercased()))
         }
-        self.regexes = regexes
-        self.substrings = substrings
     }
 
-    func matches(_ text: String) -> Bool {
+    func matches(_ text: String) -> Bool { firstMatch(in: text) != nil }
+
+    /// The first pattern that matches `text`, as it was written.
+    func firstMatch(in text: String) -> String? {
         let lowered = text.lowercased()
-        if substrings.contains(where: { lowered.contains($0) }) { return true }
         let range = NSRange(text.startIndex..., in: text)
-        return regexes.contains { $0.firstMatch(in: text, range: range) != nil }
+        return tests.first {
+            switch $0.test {
+            case .regex(let regex): return regex.firstMatch(in: text, range: range) != nil
+            case .substring(let part): return lowered.contains(part)
+            }
+        }?.pattern
     }
 }

@@ -26,7 +26,9 @@ enum PermissionFileCheck {
             return DoctorCheck(name: name, status: .failed, detail: problem,
                                fixHint: "Correct the file. Until it reads, a server started now opens no app.")
         }
-        return DoctorCheck(name: name, status: .passed,
-                           detail: reading.config == nil ? "none: read-only tools only" : "reads", fixHint: nil)
+        let skipped = reading.config?.skipElements?.count ?? 0
+        let detail = reading.config == nil ? "none: read-only tools only"
+            : "reads" + (skipped == 0 ? "" : "; skipElements (\(skipped)) stops exploration and live taps")
+        return DoctorCheck(name: name, status: .passed, detail: detail, fixHint: nil)
     }
 }

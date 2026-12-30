@@ -48,9 +48,9 @@ enum SkippedElementGuard {
         at point: CGPoint, elements: [TapPoint], windowSize: CGSize, patterns: [String]
     ) -> String? {
         guard !patterns.isEmpty, let element = element(at: point, elements: elements, windowSize: windowSize),
-              SkipPatternMatcher(patterns).matches(element.text) else { return nil }
-        return "The tap at (\(Int(point.x)), \(Int(point.y))) lands on '\(element.text)', which skipElements in "
-            + "\(PermissionPolicy.configPath) lists. No input was sent. " + AgentInstruction.userDecides
+              let pattern = SkipPatternMatcher(patterns).firstMatch(in: element.text) else { return nil }
+        return "The tap at (\(Int(point.x)), \(Int(point.y))) lands on '\(element.text)', which the entry "
+            + "'\(pattern)' of skipElements in \(PermissionPolicy.configPath) keeps from being tapped. No input was sent. " + AgentInstruction.userDecides
     }
 
     /// The text a tap at `point` presses: the nearest on its own row, which is

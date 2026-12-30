@@ -81,6 +81,21 @@ final class SkippedElementGuardTests: XCTestCase {
         XCTAssertNil(refusal(.label("Rename"), size, policy(["Delete Account"])))
     }
 
+    /// The owner needs the entry to correct the list: a short one also matches inside other words.
+    func testTheRefusalNamesTheEntryThatMatched() {
+        let refusal = refusal(.label("Rename"), Self.sizes[0], policy(["Delete", "name"]))
+        XCTAssertTrue(refusal?.contains("the entry 'name' of skipElements") == true, refusal ?? "nil")
+    }
+
+    func testDoctorSaysWhatTheListStopsAndNamesAnUnreadableFile() {
+        let reads = PermissionFileCheck.run(PermissionReading(config: PermissionConfig(skipElements: ["Delete"])))
+        XCTAssertEqual(reads.status, .passed)
+        XCTAssertTrue(reads.detail.contains("skipElements (1) stops exploration and live taps"))
+        let broken = PermissionFileCheck.run(PermissionReading(config: nil, problem: "p.json cannot be read: x"))
+        XCTAssertEqual(broken.status, .failed)
+        XCTAssertEqual(broken.detail, "p.json cannot be read: x")
+    }
+
     /// The explorer's own patterns ("delete", "purchase"...) stop no live tap unless the owner lists them.
     func testNothingIsRefusedWithoutAList() {
         XCTAssertNil(refusal(.label("Delete Account"), Self.sizes[0], policy([])))
